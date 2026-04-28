@@ -1,22 +1,33 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class SkillTreeButton : MonoBehaviour
 {
-    [SerializeField] private SkillData skillData;
+    [SerializeField] private SkillData _skillData;
+    public event Action<SkillData> OnShowUI;
 
-    void Start()
+    public SkillData SkillData
     {
-        GetComponent<RectTransform>().sizeDelta = new Vector2(96, 96);
-
-        if (skillData != null)
+        set
         {
-            GetComponent<Image>().sprite = skillData.IconSprite;
+            _skillData = value;
         }
     }
 
-    void Update()
+    public void InitButton()
     {
-        
+        GetComponent<RectTransform>().sizeDelta = new Vector2(96, 96);
+
+        if (_skillData != null)
+        {
+            GetComponent<Image>().sprite = _skillData.IconSprite;
+            GetComponent<Button>().onClick.AddListener(ShowUI);
+        }
+    }
+
+    public void ShowUI()
+    {
+        OnShowUI?.Invoke(_skillData);
     }
 }

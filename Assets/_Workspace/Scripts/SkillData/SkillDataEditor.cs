@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+#if UNITY_EDITOR
 public class SkillDataEditor : EditorWindow
 {
     //=====================================================
@@ -322,3 +322,4 @@ public class SkillDataEditor : EditorWindow
         UpdateContent(data.First<object>() as SkillData);
     }
 }
+#endif
