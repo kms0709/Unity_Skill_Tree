@@ -3,20 +3,21 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-//#if UNITY_EDITOR
-//[CustomEditor(typeof(ButtonCreator))]
-//public class CreateInspector : Editor
-//{
-//    public override void OnInspectorGUI()
-//    {
-//        if (GUILayout.Button("Create UI Buttons"))
-//        {
-//            ButtonCreator component = target as ButtonCreator;
-//            component.CreateUIButtons();
-//        }
-//    }
-//}
-//#endif
+#if UNITY_EDITOR
+[CustomEditor(typeof(ButtonCreator))]
+public class CreateInspector : Editor
+{
+    public override void OnInspectorGUI()
+    {
+        base.DrawDefaultInspector();
+        if (GUILayout.Button("Create UI Buttons"))
+        {
+            ButtonCreator component = target as ButtonCreator;
+            component.CreateUIButtons();
+        }
+    }
+}
+#endif
 
 public class ButtonCreator : MonoBehaviour
 {

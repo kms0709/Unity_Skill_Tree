@@ -9,6 +9,7 @@ public class SkillData : ScriptableObject
     public string Description;
 
     [Header("Value")]
+    public bool IsPassive;
     public uint MaxLevel;
     public uint PrerequisiteSkill;
 }
