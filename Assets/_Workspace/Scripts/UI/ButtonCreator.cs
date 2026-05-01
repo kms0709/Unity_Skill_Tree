@@ -1,9 +1,9 @@
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-#if UNITY_EDITOR
 [CustomEditor(typeof(ButtonCreator))]
 public class CreateInspector : Editor
 {
@@ -18,7 +18,6 @@ public class CreateInspector : Editor
         }
     }
 }
-#endif
 
 public class ButtonCreator : MonoBehaviour
 {
@@ -47,3 +46,4 @@ public class ButtonCreator : MonoBehaviour
         }
     }
 }
+#endif
