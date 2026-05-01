@@ -1,8 +1,14 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Unity.VisualScripting;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UIElements;
 
 #if UNITY_EDITOR
@@ -22,13 +28,23 @@ public class SkillDataEditor : EditorWindow
     }
 
     //=====================================================
-    // * 데이터 변수 *
+    // * 내부 변수 *
     //=====================================================
 
     /// <summary>
     /// Editor에 나타낼 Scriptable Objects
     /// </summary>
     private List<SkillData> _scriptableObjects = new List<SkillData>();
+
+    /// <summary>
+    /// 폴더 경로
+    /// </summary>
+    private string _FolderPath = "Assets/_Workspace/Prefabs/Scriptable Objects/";
+
+    /// <summary>
+    /// 파일 확장자명
+    /// </summary>
+    private string _FileExtension = ".asset";
 
     //=====================================================
     // * GUI 초기화 *
@@ -101,9 +117,10 @@ public class SkillDataEditor : EditorWindow
         menu.style.maxWidth = 45;
         menu.style.minHeight = 19;
 
-        menu.menu.AppendAction("New", DeleteAllContentData);
+        menu.menu.AppendAction("New", ClearAllContentData);
         menu.menu.AppendAction("Delete", DeleteChosenFile);
         menu.menu.AppendAction("Save", CreateFileFromContent);
+        menu.menu.AppendAction("Load from .csv", LoadDataFromCSV);
 
         _toolbarVisualElement.Add(menu);
     }
@@ -146,8 +163,9 @@ public class SkillDataEditor : EditorWindow
     private TextField _nameField;
     private TextField _descriptionField;
 
+    private Toggle _passiveField;
     private UnsignedIntegerField _maxlevelField;
-    private UnsignedIntegerField _preRequisiteSkillField;
+    private UnsignedIntegerField _requiredSkillField;
 
     /// <summary>
     /// Content UI 생성
@@ -209,32 +227,39 @@ public class SkillDataEditor : EditorWindow
         _descriptionField.verticalScrollerVisibility = ScrollerVisibility.Auto;
         _notationPane.Add(_descriptionField);
 
+        // 패시브?
+        _passiveField = new Toggle();
+        _passiveField.label = "패시브?";
+        _valuePane.Add(_passiveField);
+
         // 최대 스킬 레벨
         _maxlevelField = new UnsignedIntegerField();
         _maxlevelField.label = "스킬 최대 레벨";
         _valuePane.Add(_maxlevelField);
 
         // 선행 스킬
-        _preRequisiteSkillField = new UnsignedIntegerField();
-        _preRequisiteSkillField.label = "선행 스킬 번호(Index)";
-        _valuePane.Add(_preRequisiteSkillField);
+        _requiredSkillField = new UnsignedIntegerField();
+        _requiredSkillField.label = "선행 스킬 번호(Index)";
+        _valuePane.Add(_requiredSkillField);
     }
 
     //=====================================================
     // * 기타 로직 함수 *
     //=====================================================
 
+
     /// <summary>
     /// Asset폴더 내 Scriptable Object들을 모두 가져옵니다.
     /// </summary>
     private void LoadAllData()
     {
+        // Editor에서는 Addressables 사용 X.
         _scriptableObjects.Clear();
-
         var scriptableObjectGuids = AssetDatabase.FindAssets("t:SkillData");
         foreach (var guid in scriptableObjectGuids)
         {
-            _scriptableObjects.Add(AssetDatabase.LoadAssetAtPath<SkillData>(AssetDatabase.GUIDToAssetPath(guid)));
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            _scriptableObjects.Add(AssetDatabase.LoadAssetAtPath<SkillData>(path));
         }
     }
 
@@ -243,12 +268,13 @@ public class SkillDataEditor : EditorWindow
     /// </summary>
     private void UpdateContent(SkillData data)
     {
-        _spriteField.value = data.IconSprite as Object;
+        _spriteField.value = data.IconSprite;
         _indexField.value = data.Index;
         _nameField.value = data.Name;
         _descriptionField.value = data.Description;
+        _passiveField.value = data.IsPassive;
         _maxlevelField.value = data.MaxLevel;
-        _preRequisiteSkillField.value = data.PrerequisiteSkill;
+        _requiredSkillField.value = data.Required;
     }
 
     private void UpdateList()
@@ -265,7 +291,7 @@ public class SkillDataEditor : EditorWindow
     /// <summary>
     /// Scriptable Object 파일을 생성합니다.
     /// </summary>
-    private void DeleteAllContentData(DropdownMenuAction action)
+    private void ClearAllContentData(DropdownMenuAction action)
     {
         var data = ScriptableObject.CreateInstance<SkillData>();
 
@@ -273,8 +299,9 @@ public class SkillDataEditor : EditorWindow
         data.Index = 0;
         data.Name = string.Empty;
         data.Description = string.Empty;
+        data.IsPassive = false;
         data.MaxLevel = 0;
-        data.PrerequisiteSkill = 0;
+        data.Required = 0;
 
         UpdateContent(data);
     }
@@ -293,10 +320,11 @@ public class SkillDataEditor : EditorWindow
         data.Index = _indexField.value;
         data.Name = _nameField.value;
         data.Description = _descriptionField.value;
+        data.IsPassive = _passiveField.value;
         data.MaxLevel = _maxlevelField.value;
-        data.PrerequisiteSkill = _preRequisiteSkillField.value;
+        data.Required = _requiredSkillField.value;
 
-        string path = $"Assets/Resources/Scriptable Objects/{data.Name}.asset";
+        string path = $"{_FolderPath}{data.Name}{_FileExtension}";
         AssetDatabase.CreateAsset(data, path);
 
         UpdateList();
@@ -308,9 +336,55 @@ public class SkillDataEditor : EditorWindow
         {
             var data = _ListPane.selectedItem as SkillData;
 
-            string path = $"Assets/Resources/Scriptable Objects/{data.Name}.asset";
+            string path = $"{_FolderPath}{data.Name}{_FileExtension}";
             AssetDatabase.DeleteAsset(path);
         }
+    }
+
+    private void LoadDataFromCSV(DropdownMenuAction action)
+    {
+        // Save File Dialog
+        string path = EditorUtility.OpenFilePanel("Open .csv File", Application.dataPath, "csv");
+
+        // 비어있으면 불러오기 취소
+        if (string.IsNullOrEmpty(path))
+            return;
+
+        StreamReader reader = new StreamReader(path);
+        uint index = 0;
+        while (true)
+        {
+            string data = reader.ReadLine();
+            if (data == null)
+            {
+                break;
+            }
+
+            // 1행 무시
+            if (index++ < 1)
+                continue;
+
+            var splitData = data.Split(',');
+            
+            var so = ScriptableObject.CreateInstance<SkillData>();
+            so.Index = uint.Parse(splitData[0]);
+
+            // 스프라이트 불러오기
+            string spritePath = $"Assets/_Workspace/Art/Sprites/skill_icon/{splitData[1]}.png";
+            so.IconSprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+
+            so.Name = splitData[2];
+            so.Description = splitData[3];
+            so.IsPassive = bool.Parse(splitData[4]);
+            so.MaxLevel = uint.Parse(splitData[5]);
+            so.Required = uint.Parse(splitData[6]);
+
+            string filePath = $"{_FolderPath}{so.Name}{_FileExtension}";
+            AssetDatabase.CreateAsset(so, filePath);
+        }
+
+        reader.Close();
+        LoadAllData();
     }
 
     /// <summary>

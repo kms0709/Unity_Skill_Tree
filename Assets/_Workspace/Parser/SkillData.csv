@@ -1,0 +1,7 @@
+ID,Icon,Name,Desc,Passive,Max,Required
+1,skill_icons01,Skill_01,Skill_01 설명,TRUE,1,0
+2,skill_icons02,Skill_02,Skill_02 설명,TRUE,1,0
+3,skill_icons03,Skill_03,Skill_03 설명,FALSE,5,1
+4,skill_icons04,Skill_04,Skill_04 설명,FALSE,5,2
+5,skill_icons05,Skill_05,Skill_05 설명,FALSE,5,4
+6,skill_icons06,Skill_06,Skill_06 설명,TRUE,1,3
